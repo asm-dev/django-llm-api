@@ -10,13 +10,18 @@ from .models import QAEntry
 
 load_dotenv()
 
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+def get_client():
+    return Groq(api_key=os.getenv("GROQ_API_KEY"))
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class GroqAPIView(View):
     def post(self, request):
         try:
             body = json.loads(request.body)
+            if not isinstance(body, dict):
+                return JsonResponse({"error": "El cuerpo de la solicitud no es correcto"}, status=400)
             user_prompt = body.get("prompt")
             model = body.get("model")
 
@@ -24,13 +29,13 @@ class GroqAPIView(View):
                 model = "llama3-8b-8192"
 
             if not user_prompt:
-                return JsonResponse({"error": "Has de informar una prompt al modelo"})
+                return JsonResponse({"error": "Has de informar una prompt al modelo"}, status=400)
             
             existing_entry = QAEntry.objects.filter(question=user_prompt).first()
             if existing_entry:
-                return JsonResponse({"question": user_prompt, "response": existing_entry, "mode": "Se han reutilizado datos"}, status=200)
+                return JsonResponse({"question": user_prompt, "response": existing_entry.answer, "mode": "Se han reutilizado datos"}, status=200)
             
-            chat_response = client.chat.completions.create(
+            chat_response = get_client().chat.completions.create(
                 messages=[
                     {"role": "user", "content": user_prompt}
                 ],
@@ -43,6 +48,6 @@ class GroqAPIView(View):
             return JsonResponse({"question": user_prompt, "response": response_content}, status=200)
         
         except json.JSONDecodeError:
-            return JsonResponse({"error": "El cuerpo de la solicitud no es correcto"})
+            return JsonResponse({"error": "El cuerpo de la solicitud no es correcto"}, status=400)
         except Exception as e:
             return JsonResponse({"error": "Se ha producido un error al procesar la pregunta"}, status=500)
