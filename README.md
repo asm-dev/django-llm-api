@@ -12,6 +12,7 @@ This project implements a service capable of generating answers to user question
 4. Clone the repository to our machine and install the dependencies with `pip install django python-dotenv groq`
 6. From the API in `/llm_api`, run `python manage.py runserver` to start the Django server 
 7. (*Optional*) Try the endpoint at `http://127.0.0.1:8000/groq/api/groq/`
+8. (*Optional*) Run the tests from `/llm_api` with `python manage.py test` (they don't need an API key)
 
 &nbsp;
 
